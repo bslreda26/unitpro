@@ -1,0 +1,1 @@
+import{t as e}from"./client-BYKuNVzu.js";async function t(){let{data:t}=await e.get(`/contact-info`);return t.contactInfo}async function n(){let{data:t}=await e.get(`/admin/contact-info`);return t.contactInfo}async function r(t){let{data:n}=await e.patch(`/admin/contact-info`,t);return n.contactInfo}export{t as n,r,n as t};

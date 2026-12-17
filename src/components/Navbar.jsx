@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { useOpenLead } from '../utils/lead.js'
+import { Logo } from './Logo.jsx'
 
 const NAV_LINKS = [
   { key: 'nav.home', to: '/' },
@@ -86,6 +88,7 @@ export function Navbar() {
   const scrolled = useScrolled(10)
   const [hovered, setHovered] = useState(null)
   const { t } = useI18n()
+  const openLead = useOpenLead()
 
   return (
     <header
@@ -98,18 +101,10 @@ export function Navbar() {
         <div className="flex min-w-0 items-center">
           <NavLink
             to="/"
-            className="group inline-flex min-h-[44px] min-w-0 items-center gap-1.5 py-1 sm:gap-2"
+            className="group inline-flex min-h-[44px] min-w-0 items-center py-1"
+            aria-label="UNIT PRO Transform Center — Home"
           >
-            <span className="inline-block h-2 w-2 shrink-0 bg-primary" aria-hidden="true" />
-            <span className="flex min-w-0 flex-col leading-none">
-              <span className="font-display text-[22px] tracking-wide sm:text-[28px]">
-                <span className="text-white">UNIT </span>
-                <span className="text-primary">PRO</span>
-              </span>
-              <span className="mt-0.5 hidden max-w-[9.5rem] truncate font-body text-[8px] font-semibold uppercase tracking-[0.12em] text-white/70 min-[380px]:block sm:max-w-none sm:text-[9px] sm:tracking-[0.16em]">
-                TRANSFORMATION CENTER
-              </span>
-            </span>
+            <Logo variant="nav" />
           </NavLink>
         </div>
 
@@ -120,12 +115,13 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <MobileQuickLinks />
 
-          <NavLink
-            to="/subscriptions"
-            className="hidden h-11 items-center justify-center bg-primary px-5 font-body text-[11px] font-semibold uppercase tracking-widest text-white transition-transform hover:scale-[1.03] hover:bg-accent md:inline-flex"
+          <button
+            type="button"
+            onClick={() => openLead()}
+            className="hidden min-h-11 max-w-[12rem] items-center justify-center bg-gold px-3 text-center font-body text-[10px] font-semibold uppercase leading-tight tracking-wide text-dark transition hover:bg-gold-bright md:inline-flex"
           >
             {t('nav.joinNow')}
-          </NavLink>
+          </button>
 
         </div>
       </div>

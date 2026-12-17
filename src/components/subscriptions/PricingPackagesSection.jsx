@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Gift, Sparkles } from 'lucide-react'
 import { useInView } from 'react-intersection-observer'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
-import { WhatsAppLeadModal } from '../WhatsAppLeadModal.jsx'
 import { fetchPublicPlans } from '../../api/subscriptionPlans.api.js'
+import { useOpenLead } from '../../utils/lead.js'
 
 const TAB_KEYS = ['membership', 'groupClasses', 'personalTraining']
 
@@ -23,6 +23,7 @@ function mapPlan(plan) {
       variant: plan.cta?.variant,
     },
     featured: plan.featured,
+    noCommitment: plan.category === 'membership' || plan.category === 'day_pass',
   }
 }
 
@@ -50,17 +51,28 @@ function PriceRow({ price, suffix = '' }) {
   )
 }
 
-function MembershipPlanCard({ item, isFeatured, labels, onSelect }) {
-  const ctaClass = (variant) => {
-    if (variant === 'solid')
-      return 'bg-primary text-white hover:bg-accent hover:scale-[1.02]'
-    return 'border border-white/80 bg-transparent text-white hover:border-primary hover:text-primary'
-  }
+const PRIMARY_PLAN_KEYS = ['unlimited-studio', 'premium-coaching', 'vip-transformation']
 
+function PlanTitle({ name }) {
+  const words = String(name || '')
+    .split(/\s+/)
+    .filter(Boolean)
+  return (
+    <h3 className="mt-1 font-display text-[clamp(1.6rem,3vw,2.15rem)] leading-[0.92] text-white">
+      {words.map((word, index) => (
+        <span key={`${word}-${index}`} className="block">
+          {word}
+        </span>
+      ))}
+    </h3>
+  )
+}
+
+function MembershipPlanCard({ item, isFeatured, labels, onSelect }) {
   const base =
-    'relative flex h-full min-h-0 flex-col border border-border bg-surface p-4 sm:p-5 md:p-6'
+    'relative flex h-full min-w-0 flex-col border border-border bg-surface p-4 sm:p-5 md:p-6'
   const featured =
-    'border-primary/50 bg-[#1A0000] shadow-[0_30px_90px_rgba(227,27,35,0.12)] ring-1 ring-primary/25'
+    'border-gold/70 bg-[#1A1408] shadow-[0_30px_90px_rgba(224,177,90,0.12)] ring-1 ring-gold/30'
 
   return (
     <motion.article
@@ -71,30 +83,29 @@ function MembershipPlanCard({ item, isFeatured, labels, onSelect }) {
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
       className={[base, isFeatured ? featured : ''].join(' ')}
     >
-      {isFeatured ? (
-        <>
-          <div className="absolute left-0 top-0 h-[3px] w-full bg-primary" />
-          <div className="pointer-events-none absolute inset-0 opacity-35">
-            <div className="absolute -right-20 -top-20 h-48 w-48 rounded-full bg-primary/20 blur-2xl" />
-          </div>
-        </>
-      ) : null}
+      {isFeatured ? <div className="absolute left-0 top-0 h-[3px] w-full bg-gold" /> : null}
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="font-body text-[9px] font-semibold uppercase tracking-wider text-white/70 sm:text-[10px]">
-          {labels.choosePlan}
-        </div>
-        <h3 className="mt-1 break-words font-display text-[clamp(1.15rem,4vw,1.75rem)] leading-tight tracking-wide text-white">
-          {item.name}
-        </h3>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {isFeatured ? (
+          <span className="mb-3 inline-flex w-fit bg-gold px-2 py-1 font-body text-[10px] font-bold uppercase tracking-widest text-dark">
+            {labels.recommended}
+          </span>
+        ) : null}
+        <PlanTitle name={item.name} />
         {item.subtitle ? (
           <p className="mt-1 font-body text-[11px] text-white/65 sm:text-xs">{item.subtitle}</p>
         ) : null}
 
         <PriceRow price={item.price} suffix={item.suffix} />
 
+        {item.noCommitment ? (
+          <p className="mt-2 font-body text-[11px] font-semibold uppercase tracking-widest text-gold">
+            {labels.noCommitment}
+          </p>
+        ) : null}
+
         <ul className="mt-4 flex-1 space-y-2 sm:mt-5">
-          {(item.features ?? []).map((f) => (
+          {(item.features ?? []).slice(0, 4).map((f) => (
             <li key={f} className="flex items-start gap-2">
               <div className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center bg-primary/15">
                 <Check className="h-3 w-3 text-primary" />
@@ -103,6 +114,12 @@ function MembershipPlanCard({ item, isFeatured, labels, onSelect }) {
             </li>
           ))}
         </ul>
+
+        {item.difference ? (
+          <p className="mt-4 font-body text-[11px] leading-snug text-white/70 sm:text-xs">
+            {item.difference}
+          </p>
+        ) : null}
 
         {item.bestFor ? (
           <p className="mt-4 font-body text-[11px] leading-snug text-white/60 sm:text-xs">
@@ -116,12 +133,9 @@ function MembershipPlanCard({ item, isFeatured, labels, onSelect }) {
         <button
           type="button"
           onClick={() => onSelect(item.name)}
-          className={[
-            'mt-6 inline-flex min-h-10 w-full items-center justify-center px-3 font-body text-[9px] font-semibold uppercase tracking-wide transition-transform active:scale-[0.98] sm:mt-7 sm:min-h-11 sm:text-[10px] sm:tracking-widest',
-            ctaClass(item.cta?.variant),
-          ].join(' ')}
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center border border-white/80 bg-white px-3 font-body text-[10px] font-semibold uppercase tracking-widest text-dark transition hover:bg-gold"
         >
-          {item.cta?.label ?? labels.choosePlan}
+          {labels.choosePlan}
         </button>
       </div>
     </motion.article>
@@ -136,9 +150,9 @@ function PackageCard({ item, bookLabel, onSelect }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 10 }}
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-      className="flex h-full flex-col border border-border bg-[#101010] p-4 sm:p-5 md:p-6"
+      className="flex h-full min-w-0 flex-col border border-border bg-[#101010] p-4 sm:p-5 md:p-6"
     >
-      <h3 className="break-words font-display text-base tracking-wide text-white sm:text-xl">{item.name}</h3>
+      <PlanTitle name={item.name} />
       {item.description ? (
         <p className="mt-2 font-body text-[11px] leading-snug text-white/70 sm:text-sm">
           {item.description}
@@ -148,7 +162,7 @@ function PackageCard({ item, bookLabel, onSelect }) {
       <button
         type="button"
         onClick={() => onSelect(item.name)}
-        className="mt-auto inline-flex min-h-10 w-full items-center justify-center border border-white/70 bg-transparent px-3 pt-6 font-body text-[9px] font-semibold uppercase tracking-wide text-white transition hover:border-primary hover:text-primary sm:text-[10px]"
+        className="mt-6 inline-flex min-h-12 w-full items-center justify-center border border-white/80 bg-white px-3 font-body text-[10px] font-semibold uppercase tracking-widest text-dark transition hover:bg-gold"
       >
         {bookLabel}
       </button>
@@ -179,8 +193,7 @@ export function PricingPackagesSection() {
   const { dict, t } = useI18n()
   const { ref, inView } = useInView({ threshold: 0.08, triggerOnce: true })
   const [activeTab, setActiveTab] = useState('membership')
-  const [whatsAppMessage, setWhatsAppMessage] = useState('')
-  const [whatsAppOpen, setWhatsAppOpen] = useState(false)
+  const openLead = useOpenLead()
   const [allPlans, setAllPlans] = useState([])
 
   useEffect(() => {
@@ -219,7 +232,9 @@ export function PricingPackagesSection() {
     () => ({
       choosePlan: t('homePricing.choosePlan'),
       bestFor: t('homePricing.bestFor'),
-      bookNow: t('homePricing.bookNow'),
+      bookNow: t('homePricing.choosePlan'),
+      recommended: t('homePricing.recommended'),
+      noCommitment: t('homePricing.noCommitment'),
     }),
     [t],
   )
@@ -233,25 +248,20 @@ export function PricingPackagesSection() {
     [tabs, t],
   )
 
-  const tabLabelsShort = useMemo(
-    () => ({
-      membership: hp.tabsShort?.membership ?? t('homePricing.tabsShort.membership'),
-      groupClasses: hp.tabsShort?.groupClasses ?? t('homePricing.tabsShort.groupClasses'),
-      personalTraining: hp.tabsShort?.personalTraining ?? t('homePricing.tabsShort.personalTraining'),
-    }),
-    [hp.tabsShort, t],
-  )
-
-  const openWhatsApp = (name) => {
-    setWhatsAppMessage(t('whatsapp.plan').replace('{plan}', name))
-    setWhatsAppOpen(true)
+  const openOffer = (name) => {
+    openLead(t('whatsapp.plan').replace('{plan}', name))
   }
 
   const membershipItems = useMemo(() => {
-    const list = []
+    const list = plans.map((item) => ({ ...item }))
     if (dayPass) list.push({ ...dayPass, featured: false })
-    return [...list, ...plans]
+    return list
   }, [dayPass, plans])
+
+  const primaryPlans = PRIMARY_PLAN_KEYS.map((key) =>
+    membershipItems.find((item) => item.key === key),
+  ).filter(Boolean)
+  const secondaryPlans = membershipItems.filter((item) => !PRIMARY_PLAN_KEYS.includes(item.key))
 
   return (
     <section id="packages" ref={ref} className="relative bg-dark py-10 sm:py-16 md:py-20">
@@ -265,17 +275,17 @@ export function PricingPackagesSection() {
           <div className="font-body text-[11px] font-semibold uppercase tracking-[0.2em] text-primary sm:text-[12px] sm:tracking-[0.26em]">
             {t('homePricing.label')}
           </div>
-          <h2 className="mt-3 text-balance font-display text-[clamp(1.75rem,7vw,3.5rem)] leading-tight tracking-wide text-white md:text-5xl">
+          <h2 className="mx-auto mt-3 max-w-3xl font-display text-[clamp(1.75rem,7vw,3.5rem)] leading-[0.95] text-white">
             {t('homePricing.title')}
           </h2>
         </motion.div>
 
         <div
-          className="-mx-4 mt-8 touch-pan-x overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:mt-12 sm:overflow-visible sm:px-0"
+          className="mt-8 sm:mt-12"
           role="tablist"
           aria-label={t('homePricing.title')}
         >
-          <div className="flex min-w-max gap-2 sm:min-w-0 sm:flex-wrap sm:justify-center sm:gap-3">
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
             {TAB_KEYS.map((key) => {
               const active = activeTab === key
               return (
@@ -286,14 +296,13 @@ export function PricingPackagesSection() {
                   aria-selected={active}
                   onClick={() => setActiveTab(key)}
                   className={[
-                    'min-h-11 shrink-0 snap-center px-4 font-body text-[10px] font-semibold uppercase leading-tight tracking-wide transition sm:min-h-12 sm:min-w-[10.5rem] sm:px-5 sm:text-xs sm:tracking-widest',
+                    'min-h-11 px-4 font-body text-[10px] font-semibold uppercase leading-tight tracking-wide transition sm:min-h-12 sm:px-5 sm:text-xs sm:tracking-widest',
                     active
                       ? 'bg-primary text-white'
                       : 'border border-white/25 bg-transparent text-white/80 hover:border-primary/50 hover:text-white',
                   ].join(' ')}
                 >
-                  <span className="sm:hidden">{tabLabelsShort[key]}</span>
-                  <span className="hidden sm:inline">{tabLabels[key]}</span>
+                  {tabLabels[key]}
                 </button>
               )
             })}
@@ -309,17 +318,39 @@ export function PricingPackagesSection() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 items-stretch gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
               >
-                {membershipItems.map((item) => (
-                  <MembershipPlanCard
-                    key={item.key ?? item.name}
-                    item={item}
-                    isFeatured={Boolean(item.featured)}
-                    labels={labels}
-                    onSelect={openWhatsApp}
-                  />
-                ))}
+                <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-3">
+                  {primaryPlans.map((item) => (
+                    <MembershipPlanCard
+                      key={item.key ?? item.name}
+                      item={item}
+                      isFeatured={Boolean(item.featured)}
+                      labels={labels}
+                      onSelect={openOffer}
+                    />
+                  ))}
+                </div>
+                <p className="mx-auto mt-6 max-w-3xl text-center font-body text-sm leading-relaxed text-white/75">
+                  {t('homePricing.premiumVsVip')}
+                </p>
+                {secondaryPlans.length > 0 ? (
+                  <div className="mt-10 border-t border-white/10 pt-8">
+                    <h3 className="text-center font-body text-[11px] font-semibold uppercase tracking-[0.22em] text-white/60">
+                      {t('homePricing.otherPlans')}
+                    </h3>
+                    <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                      {secondaryPlans.map((item) => (
+                        <MembershipPlanCard
+                          key={item.key ?? item.name}
+                          item={item}
+                          isFeatured={false}
+                          labels={labels}
+                          onSelect={openOffer}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </motion.div>
             ) : null}
 
@@ -330,14 +361,14 @@ export function PricingPackagesSection() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
                 {groupItems.map((item) => (
                   <PackageCard
                     key={item.key}
                     item={item}
                     bookLabel={labels.bookNow}
-                    onSelect={openWhatsApp}
+                    onSelect={openOffer}
                   />
                 ))}
               </motion.div>
@@ -350,14 +381,14 @@ export function PricingPackagesSection() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
                 {ptItems.map((item) => (
                   <PackageCard
                     key={item.key}
                     item={item}
                     bookLabel={labels.bookNow}
-                    onSelect={openWhatsApp}
+                    onSelect={openOffer}
                   />
                 ))}
               </motion.div>
@@ -369,7 +400,7 @@ export function PricingPackagesSection() {
           <div className="mt-14 border-t border-white/10 pt-12 sm:mt-16">
             <div className="flex items-center justify-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
-              <h3 className="text-balance text-center font-display text-xl tracking-wide text-white sm:text-3xl">
+              <h3 className="text-center font-display text-xl text-white sm:text-3xl">
                 {hp.specialOffers?.label}
               </h3>
             </div>
@@ -384,22 +415,13 @@ export function PricingPackagesSection() {
         <div className="mt-12 text-center">
           <button
             type="button"
-            onClick={() => {
-              setWhatsAppMessage(t('whatsapp.heroSubscriptions'))
-              setWhatsAppOpen(true)
-            }}
-            className="inline-flex min-h-12 w-full max-w-md items-center justify-center bg-primary px-6 font-body text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-accent sm:w-auto sm:px-8"
+            onClick={() => openLead()}
+            className="inline-flex min-h-12 w-full max-w-md items-center justify-center bg-gold px-6 font-body text-xs font-semibold uppercase tracking-widest text-dark transition hover:bg-gold-bright sm:w-auto sm:px-8"
           >
             {t('homePricing.cta')}
           </button>
         </div>
       </div>
-
-      <WhatsAppLeadModal
-        open={whatsAppOpen}
-        onClose={() => setWhatsAppOpen(false)}
-        initialMessage={whatsAppMessage}
-      />
     </section>
   )
 }

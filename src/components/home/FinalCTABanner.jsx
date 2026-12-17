@@ -1,10 +1,11 @@
-import { NavLink } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
+import { useOpenLead } from '../../utils/lead.js'
 
 export function FinalCTABanner() {
   const { t } = useI18n()
+  const openLead = useOpenLead()
   const { ref, inView } = useInView({ threshold: 0.2, triggerOnce: true })
 
   return (
@@ -35,12 +36,13 @@ export function FinalCTABanner() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.06 }}
         >
-          <NavLink
-            to="/subscriptions"
-            className="inline-flex min-h-12 w-full items-center justify-center bg-white px-8 py-3.5 font-body text-xs font-semibold uppercase tracking-widest text-dark transition active:scale-[0.98] hover:opacity-95 sm:w-auto"
+          <button
+            type="button"
+            onClick={() => openLead()}
+            className="inline-flex min-h-12 w-full items-center justify-center bg-gold px-8 py-3.5 font-body text-xs font-semibold uppercase tracking-widest text-dark transition active:scale-[0.98] hover:bg-gold-bright sm:w-auto"
           >
             {t('finalCta.cta')}
-          </NavLink>
+          </button>
         </motion.div>
       </div>
     </section>

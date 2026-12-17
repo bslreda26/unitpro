@@ -2,6 +2,13 @@ html {
   /* Avoid jumps when tall content mounts (e.g. after splash). */
   overflow-anchor: none;
   -webkit-tap-highlight-color: rgba(227, 27, 35, 0.12);
+  /*
+    Clip sideways overflow on the viewport only.
+    overflow-x: hidden together with overflow-y: auto on both html and body
+    turns the body into a scroll container that swallows the mouse wheel,
+    trackpad, and keyboard — the page looks stuck.
+  */
+  overflow-x: clip;
 }
 
 *,
@@ -14,10 +21,12 @@ html,
 body {
   width: 100%;
   min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
   margin: 0;
   padding: 0;
+}
+
+#root {
+  min-height: 100%;
 }
 
 body {

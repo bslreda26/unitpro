@@ -3,10 +3,13 @@ import { NavLink } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
+import { useOpenLead } from '../utils/lead.js'
 import { HERO_POSTER_URL, HERO_VIDEO_URL } from '../constants/heroMedia.js'
+import { Logo } from './Logo.jsx'
 
 export function Hero() {
   const { t } = useI18n()
+  const openLead = useOpenLead()
   const prefersReducedMotion = useReducedMotion()
   const videoRef = useRef(null)
   const playStartedRef = useRef(false)
@@ -115,19 +118,9 @@ export function Hero() {
           animate="show"
           className="flex flex-col items-center"
         >
-          <motion.h1
-            variants={fadeUp}
-            className="font-display text-[clamp(2.5rem,10vw,4.5rem)] font-semibold leading-[1.05] tracking-wide text-white"
-          >
-            <span className="text-white">UNIT </span>
-            <span className="text-primary">PRO</span>
-          </motion.h1>
-          <motion.h2
-            variants={fadeUp}
-            className="mt-1 text-balance font-display text-[clamp(1.1rem,4.5vw,2.25rem)] font-semibold uppercase leading-[1.15] tracking-[0.08em] text-white/95 min-[380px]:tracking-[0.12em] sm:text-3xl sm:tracking-[0.14em]"
-          >
-            {t('hero.h2')}
-          </motion.h2>
+          <motion.div variants={fadeUp} className="flex justify-center">
+            <Logo variant="hero" />
+          </motion.div>
           {slogan && !slogan.startsWith('hero.') ? (
             <motion.p
               variants={fadeUp}
@@ -140,12 +133,13 @@ export function Hero() {
             variants={fadeUp}
             className="mt-8 flex w-full max-w-md flex-col items-stretch gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4"
           >
-            <NavLink
-              to="/subscriptions"
-              className="inline-flex min-h-12 w-full items-center justify-center bg-primary px-6 font-body text-xs font-semibold uppercase tracking-widest text-white transition active:scale-[0.98] hover:bg-accent sm:w-auto sm:min-w-[10.5rem]"
+            <button
+              type="button"
+              onClick={() => openLead()}
+              className="inline-flex min-h-12 w-full items-center justify-center bg-gold px-6 font-body text-xs font-semibold uppercase tracking-widest text-dark transition active:scale-[0.98] hover:bg-gold-bright sm:w-auto sm:min-w-[10.5rem]"
             >
               {t('hero.ctaPrimary')}
-            </NavLink>
+            </button>
             <NavLink
               to="/classes"
               className="inline-flex min-h-12 w-full items-center justify-center border border-white/90 px-6 font-body text-xs font-semibold uppercase tracking-widest text-white transition active:scale-[0.98] hover:bg-white hover:text-dark sm:w-auto sm:min-w-[10.5rem]"

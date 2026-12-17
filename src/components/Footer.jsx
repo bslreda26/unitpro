@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useContact } from '../context/ContactContext.jsx'
+import { Logo } from './Logo.jsx'
 
 export function Footer() {
   const { t } = useI18n()
@@ -30,14 +31,9 @@ export function Footer() {
               {t('footer.sub')}
             </p>
           </div>
-          <p className="hidden select-none font-display text-[clamp(3rem,8vw,7rem)] leading-none tracking-[0.08em] md:block lg:text-right">
-            <span className="text-white/[0.08]">UNIT</span>
-            <br />
-            <span className="text-primary/25">PRO</span>
-            <span className="ml-3 inline-block align-super font-body text-[0.12em] font-semibold uppercase tracking-[0.2em] text-white/35">
-              TRANSFORMATION CENTER
-            </span>
-          </p>
+          <div className="hidden md:block lg:text-right">
+            <Logo variant="footer" className="lg:ml-auto" imgClassName="opacity-90" />
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 grid-rows-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:grid-rows-1 sm:gap-4 md:mt-10">

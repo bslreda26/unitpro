@@ -15,6 +15,8 @@ export default {
           muted: '#888888',
         },
         accent: '#FF3C44',
+        gold: '#E0B15A',
+        'gold-bright': '#F2C97A',
       },
       fontFamily: {
         display: ['"Bebas Neue"', 'system-ui', 'sans-serif'],

@@ -8,7 +8,8 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { ArrowRight, ChevronRight, X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
-import { WhatsAppLeadModal } from '../components/WhatsAppLeadModal.jsx'
+import { LeadForm } from '../components/LeadForm.jsx'
+import { useOpenLead } from '../utils/lead.js'
 import { fetchPublicClasses, fetchPublicSchedule } from '../api/groupClasses.api.js'
 
 import '../styles/fullcalendar.css'
@@ -228,10 +229,11 @@ function ScheduleEventContent({ eventInfo, lang }) {
   const ev = eventInfo.event
   const locale = lang === 'fr' ? 'fr-FR' : 'en-US'
   const range = formatEventTimeRange(ev.start, ev.end, locale)
+  const minutes = ev.start && ev.end ? (ev.end.getTime() - ev.start.getTime()) / 60000 : 60
   return (
     <div className="unit-fc-event-inner unit-fc-event-inner--compact">
       <div className="unit-fc-event-title">{ev.title}</div>
-      <div className="unit-fc-event-time">{range}</div>
+      {minutes >= 30 ? <div className="unit-fc-event-time">{range}</div> : null}
     </div>
   )
 }
@@ -445,8 +447,7 @@ export function ClassesPage() {
   const [active, setActive] = useState('All')
   const [modalEvent, setModalEvent] = useState(null)
   const [selectedClass, setSelectedClass] = useState(null)
-  const [whatsAppMessage, setWhatsAppMessage] = useState('')
-  const [whatsAppOpen, setWhatsAppOpen] = useState(false)
+  const openLead = useOpenLead()
   const placeholderBg = useSvgPlaceholderDataUrl()
   const [heroBg, setHeroBg] = useState(HERO_BG_PRIMARY)
   const calendarRef = useRef(null)
@@ -564,7 +565,11 @@ export function ClassesPage() {
         title,
         start,
         end,
-        classNames: ['unit-fc-event', categoryEventClass(info.category)],
+        classNames: [
+          'unit-fc-event',
+          categoryEventClass(info.category),
+          (slot.groupClass?.durationMinutes ?? 60) <= 20 ? 'unit-fc-event--short' : '',
+        ].filter(Boolean),
         extendedProps: {
           category: info.category,
           trainer: info.trainer,
@@ -755,7 +760,7 @@ export function ClassesPage() {
                             eventStartEditable={false}
                             eventDurationEditable={false}
                             displayEventTime={false}
-                            eventMinHeight={26}
+                            eventMinHeight={44}
                             dayHeaderContent={(arg) => {
                               const locale = lang === 'fr' ? 'fr-FR' : 'en-US'
                               const dow = arg.date.toLocaleDateString(locale, { weekday: 'short' })
@@ -871,7 +876,7 @@ export function ClassesPage() {
                               damping: 30,
                               delay: gridInView ? Math.min(0.22, idx * 0.04) : 0,
                             }}
-                            className="group flex min-h-0 flex-col overflow-hidden border border-border bg-surface"
+                            className="group flex min-h-0 min-w-0 flex-col border border-border bg-surface"
                           >
                             <div className="relative h-32 overflow-hidden sm:h-40 md:h-48">
                               <img
@@ -887,7 +892,7 @@ export function ClassesPage() {
                                 }}
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-primary/35 via-dark/35 to-dark/15" />
-                              <div className="absolute left-2 top-2 inline-flex max-w-[calc(100%-1rem)] items-center truncate bg-primary px-2 py-0.5 font-body text-[8px] font-semibold uppercase tracking-wider text-white sm:left-3 sm:top-3 sm:px-3 sm:py-1 sm:text-[10px] sm:tracking-widest md:left-5 md:top-5">
+                              <div className="absolute left-2 top-2 inline-flex max-w-[calc(100%-1rem)] items-center whitespace-normal bg-primary px-2 py-0.5 font-body text-[8px] font-semibold uppercase leading-tight tracking-wide text-white sm:left-3 sm:top-3 sm:px-3 sm:py-1 sm:text-[10px] md:left-5 md:top-5">
                                 {c.category}
                               </div>
                             </div>
@@ -897,7 +902,7 @@ export function ClassesPage() {
                                 {c.emoji ? `${c.emoji} ` : ''}
                                 {c.name}
                               </div>
-                              <p className="mt-2 line-clamp-3 font-body text-[11px] leading-snug text-white/65 sm:text-sm">
+                              <p className="mt-2 font-body text-[11px] leading-snug text-white/65 sm:text-sm">
                                 {c.description}
                               </p>
 
@@ -929,12 +934,9 @@ export function ClassesPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setWhatsAppMessage(
-                                      t('whatsapp.classBook').replace('{class}', c.name),
-                                    )
-                                    setWhatsAppOpen(true)
-                                  }}
+                                  onClick={() =>
+                                    openLead(t('whatsapp.classBook').replace('{class}', c.name))
+                                  }
                                   className="inline-flex min-h-10 w-full items-center justify-center bg-primary px-3 py-2 font-body text-[9px] font-semibold uppercase tracking-wide text-white transition-transform active:scale-[0.98] hover:bg-accent sm:min-h-11 sm:px-6 sm:text-xs sm:tracking-widest sm:hover:scale-[1.02]"
                                 >
                                   {t('classesPage.bookNow')}
@@ -958,9 +960,8 @@ export function ClassesPage() {
           dict={dict}
           onClose={() => setModalEvent(null)}
           onWhatsAppRequest={(message) => {
-            setWhatsAppMessage(message)
-            setWhatsAppOpen(true)
             setModalEvent(null)
+            openLead(message)
           }}
         />
         <ClassDetailModal
@@ -968,17 +969,12 @@ export function ClassesPage() {
           dict={dict}
           onClose={() => setSelectedClass(null)}
           onWhatsAppRequest={(message) => {
-            setWhatsAppMessage(message)
-            setWhatsAppOpen(true)
             setSelectedClass(null)
+            openLead(message)
           }}
         />
       </section>
-      <WhatsAppLeadModal
-        open={whatsAppOpen}
-        onClose={() => setWhatsAppOpen(false)}
-        initialMessage={whatsAppMessage}
-      />
+      <LeadForm />
     </div>
   )
 }

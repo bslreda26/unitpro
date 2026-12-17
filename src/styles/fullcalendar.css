@@ -96,18 +96,18 @@
 
 /* Taller slots = easier scanning */
 .unit-weekly-calendar .fc .fc-timegrid-slot {
-  height: 2.8rem;
+  height: 3.6rem;
 }
 
 @media (min-width: 768px) {
   .unit-weekly-calendar .fc .fc-timegrid-slot {
-    height: 3.2rem;
+    height: 4.25rem;
   }
 }
 
 @media (min-width: 1024px) {
   .unit-weekly-calendar .fc .fc-timegrid-slot {
-    height: 3.45rem;
+    height: 4.6rem;
   }
 }
 
@@ -198,7 +198,17 @@
 }
 
 .unit-weekly-calendar .fc-timegrid-event .fc-event-main {
-  padding: 5px 7px 6px;
+  padding: 4px 7px 5px;
+}
+
+.unit-weekly-calendar .fc-timegrid-event.unit-fc-event--short .fc-event-main {
+  padding: 2px 6px 3px;
+  overflow: visible;
+}
+
+.unit-weekly-calendar .fc-timegrid-event.unit-fc-event--short {
+  overflow: visible;
+  z-index: 4;
 }
 
 @media (min-width: 768px) {
@@ -248,14 +258,13 @@
 .unit-fc-event-title {
   font-family: 'Bebas Neue', system-ui, sans-serif;
   font-size: 13px;
-  letter-spacing: 0.05em;
-  line-height: 1.08;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
   color: #ffffff;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 .unit-fc-event-inner--compact .unit-fc-event-title {

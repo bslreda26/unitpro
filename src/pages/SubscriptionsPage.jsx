@@ -1,15 +1,14 @@
-import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { PricingPackagesSection } from '../components/subscriptions/PricingPackagesSection.jsx'
-import { WhatsAppLeadModal } from '../components/WhatsAppLeadModal.jsx'
+import { LeadForm } from '../components/LeadForm.jsx'
+import { useOpenLead } from '../utils/lead.js'
 
 const HERO_BG =
   'https://images.unsplash.com/photo-1517963879433-6ad2b056d712?auto=format&fit=crop&w=2400&q=80'
 
 export function SubscriptionsPage() {
   const { t } = useI18n()
-  const [whatsAppMessage, setWhatsAppMessage] = useState('')
-  const [whatsAppOpen, setWhatsAppOpen] = useState(false)
+  const openLead = useOpenLead()
 
   return (
     <div className="bg-dark text-white">
@@ -42,23 +41,16 @@ export function SubscriptionsPage() {
           </p>
           <button
             type="button"
-            onClick={() => {
-              setWhatsAppMessage(t('whatsapp.trialDay'))
-              setWhatsAppOpen(true)
-            }}
-            className="mt-6 inline-flex min-h-11 w-full max-w-xs items-center justify-center bg-white px-6 font-body text-xs font-semibold uppercase tracking-widest text-dark transition hover:opacity-90 sm:mx-auto sm:w-auto"
+            onClick={() => openLead(t('whatsapp.trialDay'))}
+            className="mt-6 inline-flex min-h-12 w-full max-w-xs items-center justify-center bg-gold px-6 font-body text-xs font-semibold uppercase tracking-widest text-dark transition hover:bg-gold-bright sm:mx-auto sm:w-auto"
           >
-            {t('subscriptions.claim')}
+            {t('hero.ctaPrimary')}
           </button>
           <p className="mt-3 font-body text-[11px] text-white/70">{t('subscriptions.offer')}</p>
         </div>
       </section>
 
-      <WhatsAppLeadModal
-        open={whatsAppOpen}
-        onClose={() => setWhatsAppOpen(false)}
-        initialMessage={whatsAppMessage}
-      />
+      <LeadForm />
     </div>
   )
 }
